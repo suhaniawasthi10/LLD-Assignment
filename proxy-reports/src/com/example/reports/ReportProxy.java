@@ -1,11 +1,10 @@
 package com.example.reports;
 
 /**
- * TODO (student):
- * Implement Proxy responsibilities here:
- * - access check
- * - lazy loading
- * - caching of RealReport within the same proxy
+ * Proxy: controls access to RealReport.
+ * 1. Protection — checks user role before allowing access
+ * 2. Virtual — lazily creates RealReport only on first authorized access
+ * 3. Caching — reuses the same RealReport instance on subsequent calls
  */
 public class ReportProxy implements Report {
 
@@ -13,6 +12,8 @@ public class ReportProxy implements Report {
     private final String title;
     private final String classification;
     private final AccessControl accessControl = new AccessControl();
+
+    private RealReport cachedReport;  // null until first successful load
 
     public ReportProxy(String reportId, String title, String classification) {
         this.reportId = reportId;
@@ -22,9 +23,19 @@ public class ReportProxy implements Report {
 
     @Override
     public void display(User user) {
-        // Starter placeholder: intentionally incorrect.
-        // Students should remove direct real loading on every call.
-        RealReport report = new RealReport(reportId, title, classification);
-        report.display(user);
+        // 1. Protection: block unauthorized users
+        if (!accessControl.canAccess(user, classification)) {
+            System.out.println("ACCESS DENIED: " + user.getName()
+                    + " (" + user.getRole() + ") cannot view "
+                    + classification + " report [" + reportId + "]");
+            return;
+        }
+
+        // 2. Lazy loading + 3. Caching: create RealReport only once
+        if (cachedReport == null) {
+            cachedReport = new RealReport(reportId, title, classification);
+        }
+
+        cachedReport.display(user);
     }
 }
